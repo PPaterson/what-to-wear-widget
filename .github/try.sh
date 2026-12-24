@@ -28,13 +28,13 @@ tap "Add automatically|Add to home screen|Add" && sleep 4
 adb shell input keyevent KEYCODE_HOME
 sleep 12
 shot 3-home
-adb shell dumpsys appwidget > screens/appwidget.txt
+echo "Widgets on the home screen: $(adb shell dumpsys appwidget | grep -A 400 "^Widgets" | grep -c "whattowear")"
 adb shell am start -W -n app.whattowear/.MainActivity
 sleep 3
-adb logcat -d > screens/log.txt
-if grep -A 12 "FATAL EXCEPTION" screens/log.txt | grep -q "app.whattowear"; then
-  grep -A 25 "FATAL EXCEPTION" screens/log.txt
+adb logcat -d > log.txt
+if grep -A 12 "FATAL EXCEPTION" log.txt | grep -q "app.whattowear"; then
+  grep -A 25 "FATAL EXCEPTION" log.txt
   exit 1
 fi
-grep "WhatToWear" screens/log.txt || true
+grep "WhatToWear" log.txt || true
 adb shell pidof app.whattowear
