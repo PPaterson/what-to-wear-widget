@@ -42,7 +42,12 @@ jobs:
           KEYSTORE_PASSWORD: what-to-wear
         run: |
           export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
-          gradle --no-daemon testReleaseUnitTest assembleRelease
+          # Maven Central sometimes turns GitHub away for a moment: try again
+          for wait in 30 60 0; do
+            if gradle testReleaseUnitTest assembleRelease; then break; fi
+            [ "$wait" = 0 ] && exit 1
+            sleep "$wait"
+          done
           cp app/build/outputs/apk/release/app-release.apk WhatToWear.apk
 
       - uses: actions/upload-artifact@v4
