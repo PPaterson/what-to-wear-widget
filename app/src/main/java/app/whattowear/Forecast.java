@@ -91,24 +91,32 @@ final class Forecast {
 
     // ---- places
 
-    /** Up to 8 places by this name, those in Australia first. */
+    /** Up to 8 places by this name. Australia is asked on its own first: a suburb there can be missing from the world's list. */
     static List<Place> search(String name) throws IOException, JSONException {
-        return places(get("https://geocoding-api.open-meteo.com/v1/search?count=20&language=en&format=json&name=" + URLEncoder.encode(name.trim(), "UTF-8")));
+        String url = "https://geocoding-api.open-meteo.com/v1/search?count=20&language=en&format=json&name=" + URLEncoder.encode(name.trim(), "UTF-8");
+        String home = get(url + "&countryCode=AU"), world = "{}";
+        try { world = get(url); } catch (IOException e) { /* home will do */ }
+        return places(home, world);
     }
 
-    static List<Place> places(String json) throws JSONException {
+    static List<Place> places(String home, String world) throws JSONException {
+        List<Place> all = new ArrayList<>();
+        add(all, home, true, 6);
+        add(all, world, false, 8);
+        return all;
+    }
+
+    private static void add(List<Place> all, String json, boolean au, int most) throws JSONException {
         JSONArray found = new JSONObject(json).optJSONArray("results");
-        List<Place> home = new ArrayList<>(), away = new ArrayList<>();
-        for (int i = 0; found != null && i < found.length(); i++) {
+        for (int i = 0; found != null && i < found.length() && all.size() < most; i++) {
             JSONObject o = found.getJSONObject(i);
-            if (o.optString("timezone").isEmpty()) continue;
-            String region = o.optString("admin1"), country = o.optString("country");
-            boolean au = "AU".equals(o.optString("country_code"));
-            Place p = new Place(o.getString("name"), region.isEmpty() ? country : au || country.isEmpty() ? region : region + ", " + country, o.getDouble("latitude"), o.getDouble("longitude"), o.getString("timezone"));
-            (au ? home : away).add(p);
+            // PPL: a town or a suburb, not a park or an airport
+            if (o.optString("timezone").isEmpty() || !o.optString("feature_code", "PPL").startsWith("PPL") || au != "AU".equals(o.optString("country_code"))) continue;
+            String area = o.optString("admin2"), state = o.optString("admin1"), country = o.optString("country");
+            List<String> region = new ArrayList<>();
+            for (String part : au ? new String[]{area, state} : new String[]{state, country}) if (!part.isEmpty() && !region.contains(part)) region.add(part);
+            all.add(new Place(o.getString("name"), String.join(", ", region), o.getDouble("latitude"), o.getDouble("longitude"), o.getString("timezone")));
         }
-        home.addAll(away);
-        return home.size() > 8 ? home.subList(0, 8) : home;
     }
 
     // ---- saved form

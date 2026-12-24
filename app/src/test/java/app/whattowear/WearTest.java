@@ -61,10 +61,15 @@ public class WearTest {
     }
 
     @Test public void putsAustraliaFirst() throws Exception {
-        List<Place> p = Forecast.places("{\"results\":[{\"name\":\"Victoria\",\"latitude\":48.4,\"longitude\":-123.3,\"country_code\":\"CA\",\"country\":\"Canada\",\"admin1\":\"British Columbia\",\"timezone\":\"America/Vancouver\"},{\"name\":\"Victoria\",\"latitude\":-31.0,\"longitude\":151.0,\"country_code\":\"AU\",\"country\":\"Australia\",\"admin1\":\"New South Wales\",\"timezone\":\"Australia/Sydney\"}]}");
-        assertEquals("New South Wales", p.get(0).region);
+        String one = "{\"name\":\"Victoria\",\"latitude\":%s,\"longitude\":%s,\"country_code\":\"%s\",\"country\":\"%s\",\"admin1\":\"%s\",\"admin2\":\"%s\",\"feature_code\":\"%s\",\"timezone\":\"%s\"}";
+        String canada = String.format(one, "48.4", "-123.3", "CA", "Canada", "British Columbia", "Capital", "PPLA", "America/Vancouver");
+        String suburb = String.format(one, "-31.0", "151.0", "AU", "Australia", "New South Wales", "Some Shire", "PPLX", "Australia/Sydney");
+        String airport = String.format(one, "-30.0", "150.0", "AU", "Australia", "New South Wales", "Some Shire", "AIRP", "Australia/Sydney");
+        List<Place> p = Forecast.places("{\"results\":[" + airport + "," + suburb + "]}", "{\"results\":[" + canada + "," + suburb + "]}");
+        assertEquals(2, p.size());
+        assertEquals("Some Shire, New South Wales", p.get(0).region);
         assertEquals("British Columbia, Canada", p.get(1).region);
-        assertEquals(0, Forecast.places("{\"generationtime_ms\":1}").size());
+        assertEquals(0, Forecast.places("{\"generationtime_ms\":1}", "{}").size());
     }
 
     @Test public void screenOpens() { assertNotNull(Robolectric.buildActivity(MainActivity.class).setup().get()); }

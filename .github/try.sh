@@ -31,6 +31,25 @@ shot 3-home
 echo "Widgets on the home screen: $(adb shell dumpsys appwidget | grep -A 400 "^Widgets" | grep -c "whattowear")"
 adb shell am start -W -n app.whattowear/.MainActivity
 sleep 3
+# Another town: type it, search, pick it
+tap "Nothing" # only gets the list of what is on the screen
+at=$(python3 -c '
+import re
+n = re.search(r"<node [^>]*android.widget.EditText[^>]*>", open("screens/ui.xml", encoding="utf-8").read()).group(0)
+a, b, c, d = map(int, re.search(r"bounds=.\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n).groups())
+print((a + c) // 2, (b + d) // 2)')
+adb shell input tap $at
+sleep 2
+adb shell input text Newcastle
+adb shell input keyevent KEYCODE_ENTER
+sleep 8
+shot 4-search
+tap "Newcastle,[^\"]*New South Wales" || { echo "The search found no Newcastle"; exit 1; }
+sleep 10
+shot 5-newcastle
+adb shell input keyevent KEYCODE_HOME
+sleep 5
+shot 6-home
 adb logcat -d > log.txt
 if grep -A 12 "FATAL EXCEPTION" log.txt | grep -q "app.whattowear"; then
   grep -A 25 "FATAL EXCEPTION" log.txt

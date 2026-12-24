@@ -136,7 +136,7 @@ public final class MainActivity extends Activity {
         if (all == null) { found.addView(text("Can't search right now. Check the internet connection and try again.", 15, 400, Art.SOFT)); return; }
         if (all.isEmpty()) { found.addView(text("No place called " + name + ". Try a bigger suburb nearby.", 15, 400, Art.SOFT)); return; }
         for (Place p : all) {
-            Button b = button(p.name + ", " + p.region, Art.LIME, Art.INK);
+            Button b = button(p.region.isEmpty() ? p.name : p.name + ", " + p.region, Art.LIME, Art.INK);
             b.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
             b.setOnClickListener(v -> {
                 new Store(this).setPlace(p);
