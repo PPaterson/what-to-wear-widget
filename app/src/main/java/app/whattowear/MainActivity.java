@@ -41,6 +41,7 @@ public final class MainActivity extends Activity {
         super.onCreate(b);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
+        page.setFocusableInTouchMode(true); // takes the focus, so that the keyboard stays away until the box is tapped
         page.setPadding(dp(20), dp(24), dp(20), dp(32));
 
         TextView title = text("What to wear", 40, 700, Art.INK);
@@ -114,6 +115,7 @@ public final class MainActivity extends Activity {
         boolean here = store.following();
         where.setText("Weather for " + (store.place().name.equals(Here.NAME) ? "your location" : store.place().name));
         note.setText(look.empty ? "Getting the forecast." : here ? "Uses your rough area, not your exact spot." : store.chosen() ? store.place().region : "Not where you are? Change it here.");
+        if (box.getText().length() == 0) ((View) follow.getParent()).requestFocus();
         follow.removeAllViews();
         if (!here) {
             follow.addView(action("Use my location", Art.INK, Color.WHITE, () -> { if (Here.allowed(this)) startFollowing(); else ask(Manifest.permission.ACCESS_COARSE_LOCATION); }), below(0));

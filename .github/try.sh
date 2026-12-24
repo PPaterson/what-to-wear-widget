@@ -17,7 +17,10 @@ P
 )
   [ -n "$at" ] && adb shell input tap $at
 }
-adb install WhatToWear.apk || exit 1
+# The version that people have now has to take the new one as an update
+if curl -fsSL -o old.apk "https://github.com/$REPO/releases/latest/download/WhatToWear.apk"; then adb install old.apk; fi
+adb install -r WhatToWear.apk || exit 1
+echo "Updated over the last release"
 adb logcat -c
 adb shell am start -W -n app.whattowear/.MainActivity
 sleep 12
