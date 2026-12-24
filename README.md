@@ -10,10 +10,10 @@ Download: https://github.com/PPaterson/what-to-wear-widget/releases/latest/downl
 
 1. Open the link on an Android phone (Android 9 or later) and open the file.
 2. If the phone asks, allow installs from that app. On a Samsung Galaxy, turn off Auto Blocker first: Settings, Security and privacy, Auto Blocker. Turn it back on afterwards.
-3. Open What to Wear, type your suburb and pick it.
+3. Open What to Wear and tap Use my location, or type your suburb and pick it. With your location, choose "Allow all the time" so that the widget can follow you when you travel.
 4. Tap Add to home screen.
 
-Hold down on the widget to resize it. Tap it to change the suburb.
+Hold down on the widget to resize it. Tap it to change the place.
 
 ## Change what it says
 
@@ -23,7 +23,7 @@ The draft release called `signing-key` holds the key that signs updates. Keep it
 
 ## Privacy
 
-No account, no tracking and no location permission. The phone sends the rounded position of the suburb you picked to the weather services, and nothing else.
+No account and no tracking. Location is optional, and the app only ever asks for the rough one. The phone sends the position of your place, rounded to about 1 km, to the weather services, and nothing else.
 
 ## Credits
 

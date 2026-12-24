@@ -1,12 +1,17 @@
 package app.whattowear;
 
+import android.Manifest;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.provider.Settings;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -29,7 +34,8 @@ public final class MainActivity extends Activity {
     private ImageView art;
     private TextView where, note;
     private EditText box;
-    private LinearLayout found;
+    private LinearLayout found, follow;
+    private long asked;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -58,9 +64,13 @@ public final class MainActivity extends Activity {
         note = text("", 15, 400, Art.SOFT);
         page.addView(note, below(4));
 
-        TextView label = text("SUBURB OR CITY", 13, 700, Art.INK);
+        follow = new LinearLayout(this);
+        follow.setOrientation(LinearLayout.VERTICAL);
+        page.addView(follow, below(20));
+
+        TextView label = text("OR PICK A SUBURB OR CITY", 13, 700, Art.INK);
         label.setLetterSpacing(0.05f);
-        page.addView(label, below(20));
+        page.addView(label, below(28));
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         box = new EditText(this);
@@ -101,8 +111,40 @@ public final class MainActivity extends Activity {
         float w = Math.min(getResources().getConfiguration().screenWidthDp - 40, 420);
         art.setImageBitmap(Art.draw(look, w, w * 0.52f, getResources().getDisplayMetrics().density, 0));
         art.setContentDescription(look.spoken());
-        where.setText("Weather for " + store.place().name);
-        note.setText(look.empty ? "Getting the forecast." : store.chosen() ? store.place().region : "Not where you are? Type your suburb below.");
+        boolean here = store.following();
+        where.setText("Weather for " + (store.place().name.equals(Here.NAME) ? "your location" : store.place().name));
+        note.setText(look.empty ? "Getting the forecast." : here ? "Uses your rough area, not your exact spot." : store.chosen() ? store.place().region : "Not where you are? Change it here.");
+        follow.removeAllViews();
+        if (!here) {
+            follow.addView(action("Use my location", Art.INK, Color.WHITE, () -> { if (Here.allowed(this)) startFollowing(); else ask(Manifest.permission.ACCESS_COARSE_LOCATION); }), below(0));
+            follow.addView(text("The widget then changes by itself when you travel.", 15, 400, Art.SOFT), below(8));
+        } else if (!Here.allowed(this)) {
+            follow.addView(text("Location isn't allowed, so the place stays as it is.", 15, 400, Art.INK));
+            follow.addView(action("Allow location", Art.LIME, Art.INK, () -> ask(Manifest.permission.ACCESS_COARSE_LOCATION)), below(8));
+        } else if (!Here.allowedAlways(this)) {
+            follow.addView(text("One more step. The widget updates while this app is closed, so it needs location all the time. On the next screen, choose \"Allow all the time\".", 15, 400, Art.INK));
+            follow.addView(action("Continue", Art.LIME, Art.INK, () -> ask(Manifest.permission.ACCESS_BACKGROUND_LOCATION)), below(8));
+        } else follow.addView(text("The widget changes by itself when you travel.", 15, 700, Art.INK));
+    }
+
+    private void startFollowing() {
+        new Store(this).follow();
+        show();
+        load();
+    }
+
+    private void ask(String permission) {
+        asked = SystemClock.elapsedRealtime();
+        requestPermissions(new String[]{permission}, 1);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] what, int[] answer) {
+        if (answer.length == 0) return;
+        boolean yes = answer[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (yes && Manifest.permission.ACCESS_COARSE_LOCATION.equals(what[0])) startFollowing();
+        // Android answers no at once, with nothing shown, after 2 refusals. Then only its settings can change it
+        else if (!yes && SystemClock.elapsedRealtime() - asked < 400) startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+        else show();
     }
 
     private void load() {
@@ -167,6 +209,12 @@ public final class MainActivity extends Activity {
         t.setTextColor(color);
         t.setTypeface(Typeface.create(Typeface.SANS_SERIF, weight, false));
         return t;
+    }
+
+    private Button action(String s, int ground, int ink, Runnable what) {
+        Button b = button(s, ground, ink);
+        b.setOnClickListener(v -> what.run());
+        return b;
     }
 
     private Button button(String s, int ground, int ink) {

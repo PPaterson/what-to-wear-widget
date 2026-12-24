@@ -32,9 +32,16 @@ public final class RefreshJob extends JobService {
     /** Not on the main thread. */
     static boolean load(Context c) {
         Store store = new Store(c);
+        int choice = store.choice();
         Place place = store.place();
+        Forecast old = store.forecast();
+        if (store.following()) {
+            Place here = Here.find(c);
+            // Unknown: stay with the last place. Within some 10 km it is the same weather
+            if (here != null && (!Here.NAME.equals(place.name) || Math.abs(here.lat - place.lat) > 0.1 || Math.abs(here.lon - place.lon) > 0.1)) { place = here; old = null; }
+        }
         try {
-            store.setForecast(place, Forecast.fetch(place, store.forecast()), System.currentTimeMillis());
+            store.save(choice, place, Forecast.fetch(place, old), System.currentTimeMillis());
             WearWidget.drawAll(c);
             return true;
         } catch (Exception e) {

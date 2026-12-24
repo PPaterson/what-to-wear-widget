@@ -50,6 +50,39 @@ shot 5-newcastle
 adb shell input keyevent KEYCODE_HOME
 sleep 5
 shot 6-home
+# A trip: the phone is in Singapore, then London, with the app closed for the second leg
+at() { adb shell cmd location providers set-test-provider-location fused --location "$1" --accuracy 1000; }
+adb shell appops set com.android.shell android:mock_location allow
+adb shell cmd location set-location-enabled true
+adb shell cmd location providers add-test-provider fused --requiresNetwork
+adb shell cmd location providers set-test-provider-enabled fused true
+at 1.29,103.85
+adb shell am start -W -n app.whattowear/.MainActivity
+sleep 3
+tap "Use my location"
+sleep 3
+shot 7-permission
+tap "While using the app"
+( for i in 1 2 3 4 5 6 7 8; do at 1.29,103.85; sleep 1; done )
+sleep 4
+shot 8-one-more-step
+tap "Continue"
+sleep 4
+shot 9-all-the-time
+tap "Allow all the time"
+sleep 2
+adb shell input keyevent KEYCODE_BACK
+sleep 8
+shot 10-following
+adb shell dumpsys package app.whattowear | grep -E "ACCESS_(COARSE|BACKGROUND)_LOCATION: granted"
+adb shell input keyevent KEYCODE_HOME
+sleep 5
+shot 11-home-singapore
+at 51.51,-0.13
+adb shell cmd alarm set-timezone Europe/London
+( for i in $(seq 1 25); do at 51.51,-0.13; sleep 1; done )
+sleep 6
+shot 12-home-london
 adb logcat -d > log.txt
 if grep -A 12 "FATAL EXCEPTION" log.txt | grep -q "app.whattowear"; then
   grep -A 25 "FATAL EXCEPTION" log.txt

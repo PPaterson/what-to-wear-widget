@@ -32,7 +32,9 @@ public final class WearWidget extends AppWidgetProvider {
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle options) { draw(c, m, id); }
 
     @Override public void onReceive(Context c, Intent i) {
-        if (NEW_DAY.equals(i.getAction())) {
+        boolean landed = Intent.ACTION_TIMEZONE_CHANGED.equals(i.getAction()); // often the first sign of a trip
+        if (NEW_DAY.equals(i.getAction()) || landed) {
+            if (AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, WearWidget.class)).length == 0) return;
             drawAll(c);
             atMidnight(c);
             RefreshJob.run(c);

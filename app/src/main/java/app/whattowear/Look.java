@@ -26,6 +26,6 @@ final class Look {
     /** For TalkBack: the picture has no text of its own. */
     String spoken() {
         if (empty) return "What to wear. Waiting for the forecast";
-        return "Today " + top + " degrees in " + place + ". Wear: " + String.join(", ", outfit.wear) + ". Tomorrow " + tomorrow + " degrees, " + tomorrowWear + ". " + now + ", " + low;
+        return "Today " + top + " degrees in " + (place.equals(Here.NAME) ? "your location" : place) + ". Wear: " + String.join(", ", outfit.wear) + ". Tomorrow " + tomorrow + " degrees, " + tomorrowWear + ". " + now + ", " + low;
     }
 }

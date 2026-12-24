@@ -15,13 +15,18 @@ final class Store {
 
     Place place() {
         if (!p.contains("name")) return Place.DEFAULT;
-        return new Place(p.getString("name", ""), p.getString("region", ""), Double.parseDouble(p.getString("lat", "0")), Double.parseDouble(p.getString("lon", "0")), p.getString("zone", "Australia/Sydney"));
+        return new Place(p.getString("name", ""), p.getString("region", ""), Double.parseDouble(p.getString("lat", "0")), Double.parseDouble(p.getString("lon", "0")), following() ? ZoneId.systemDefault().getId() : p.getString("zone", "Australia/Sydney"));
     }
-    boolean chosen() { return p.contains("name"); }
+    /** The place is wherever the phone is. */
+    boolean following() { return p.getBoolean("follow", false); }
+    void follow() { p.edit().putBoolean("follow", true).putInt("choice", choice() + 1).apply(); }
+    /** Goes up each time that the person chooses, so that a forecast that comes late cannot undo a choice. */
+    int choice() { return p.getInt("choice", 0); }
+    boolean chosen() { return following() || choice() > 0; }
 
     void setPlace(Place n) {
         p.edit().putString("name", n.name).putString("region", n.region).putString("lat", "" + n.lat).putString("lon", "" + n.lon).putString("zone", n.zone)
-            .remove("forecast").remove("at").apply();
+            .putBoolean("follow", false).putInt("choice", choice() + 1).remove("forecast").remove("at").apply();
     }
 
     Forecast forecast() {
@@ -31,12 +36,14 @@ final class Store {
         } catch (JSONException e) { return null; }
     }
 
-    /** Saves it, unless the place has changed while it came. */
-    boolean setForecast(Place of, Forecast f, long now) {
-        Place is = place();
-        if (is.lat != of.lat || is.lon != of.lon) return false;
-        try { p.edit().putString("forecast", f.save()).putLong("at", now).apply(); return true; }
-        catch (JSONException e) { return false; }
+    /** Saves a forecast with its place, unless the person has chosen anew since. */
+    boolean save(int choice, Place of, Forecast f, long now) {
+        if (choice != choice()) return false;
+        try {
+            p.edit().putString("name", of.name).putString("region", of.region).putString("lat", "" + of.lat).putString("lon", "" + of.lon).putString("zone", of.zone)
+                .putString("forecast", f.save()).putLong("at", now).apply();
+            return true;
+        } catch (JSONException e) { return false; }
     }
 
     Look look(long now) {

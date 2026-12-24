@@ -72,6 +72,21 @@ public class WearTest {
         assertEquals(0, Forecast.places("{\"generationtime_ms\":1}", "{}").size());
     }
 
+    @Test public void followsUntilAPlaceIsPicked() throws Exception {
+        Store s = new Store(org.robolectric.RuntimeEnvironment.getApplication());
+        Forecast f = Forecast.openMeteo(OPEN_METEO);
+        s.follow();
+        int choice = s.choice();
+        assertTrue(s.save(choice, new Place(Here.NAME, "", 51.51, -0.13, "Europe/London"), f, 1));
+        assertEquals(51.51, s.place().lat, 0.001);
+        assertEquals(ZoneId.systemDefault().getId(), s.place().zone);
+        s.setPlace(new Place("Hobart", "Tasmania", -42.88, 147.33, "Australia/Hobart"));
+        assertTrue(!s.following());
+        assertTrue(!s.save(choice, new Place(Here.NAME, "", 1.29, 103.85, "Asia/Singapore"), f, 2)); // came too late
+        assertEquals("Hobart", s.place().name);
+        assertEquals("Australia/Hobart", s.place().zone);
+    }
+
     @Test public void screenOpens() { assertNotNull(Robolectric.buildActivity(MainActivity.class).setup().get()); }
 
     /** Draws each size to build/pictures, to look at. */
