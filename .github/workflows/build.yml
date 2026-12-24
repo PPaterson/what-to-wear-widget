@@ -2,7 +2,7 @@ name: Build the app
 
 on:
   push:
-    branches: [main]
+    branches: [main, try]
   workflow_dispatch:
 
 permissions:
@@ -96,6 +96,7 @@ jobs:
           git push -qf "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" screens
 
   release:
+    if: github.ref == 'refs/heads/main' # the branch "try" builds and tests only
     needs: [build, try-on-a-phone]
     runs-on: ubuntu-latest
     steps:
